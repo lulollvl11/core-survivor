@@ -3,95 +3,134 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>CORE SURVIVOR: OVERDRIVE</title>
+  <title>CORE SURVIVOR: OVERDRIVE (V2)</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
+  <canvas id="gameCanvas"></canvas>
 
-  <canvas id="game"></canvas>
-
-  <!-- HUD oben rechts -->
-  <div id="hudControls">
-    <button id="muteBtn" class="hud-btn">TON: AN</button>
-    <button id="pauseBtn" class="hud-btn hidden">PAUSE</button>
-  </div>
-
-  <!-- Multi-Touch Dash unten rechts -->
-  <button id="dashBtn">
-    <span>DASH</span>
-    <span id="dashSub" class="dash-sub">BEREIT</span>
-  </button>
-
-  <!-- Hauptmenü & Hangar -->
-  <div id="menuOverlay" class="overlay active">
-    <div class="panel">
-      <div class="title">CORE SURVIVOR</div>
-      <div class="subtitle">OVERDRIVE EDITION • ÜBERLEBE DIE SCHWARM-WELLEN</div>
-
-      <div class="stats-bar">
-        <span class="credits-tag">CREDITS: <span id="menuCredits">0</span></span>
-        <span>REKORD: <span id="menuBest">0s</span></span>
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-left">
+        <div class="stat-pill"><span id="hudModeBadge">STANDARD</span></div>
+        <div class="bar-wrap hp-wrap"><div id="hpBar" class="bar-fill"></div><span id="hpText">100 / 100</span></div>
+        <div class="bar-wrap xp-wrap"><div id="xpBar" class="bar-fill"></div><span id="xpText">LV 1</span></div>
       </div>
-
-      <div class="section-label">1. Schiff wählen</div>
-      <div class="ship-grid" id="shipGrid"></div>
-
-      <div class="section-label">2. Permanente Hangar-Upgrades</div>
-      <div class="upgrade-list" id="hangarList"></div>
-
-      <button id="startBtn" class="play-btn">MISSION STARTEN</button>
-    </div>
-  </div>
-
-  <!-- Level-Up Auswahl -->
-  <div id="levelupOverlay" class="overlay">
-    <div class="panel">
-      <div class="title title-sm">SYSTEM UPGRADE</div>
-      <div class="subtitle">Wähle eine Verstärkung für diesen Run</div>
-      <div class="levelup-grid" id="levelupGrid"></div>
-    </div>
-  </div>
-
-  <!-- Pause-Menü -->
-  <div id="pauseOverlay" class="overlay">
-    <div class="panel panel-sm text-center">
-      <div class="title title-md">PAUSE</div>
-      <div class="subtitle">Mission unterbrochen</div>
-      <button id="resumeBtn" class="play-btn mb-10">WEITERSPIELEN</button>
-      <button id="abortBtn" class="hud-btn btn-full">RUN BEENDEN & ZUM HANGAR</button>
-    </div>
-  </div>
-
-  <!-- Game Over Auswertung -->
-  <div id="gameoverOverlay" class="overlay">
-    <div class="panel panel-md">
-      <div class="title">MISSION BEENDET</div>
-      <div class="subtitle" id="goReason">Hülle zerstört</div>
-
-      <div class="summary-grid">
-        <div class="sum-box">
-          <div class="sum-val" id="goTime">0s</div>
-          <div class="sum-lbl">ÜBERLEBT</div>
-        </div>
-        <div class="sum-box">
-          <div class="sum-val" id="goKills">0</div>
-          <div class="sum-lbl">GEGNER BESIEGT</div>
-        </div>
-        <div class="sum-box">
-          <div class="sum-val" id="goLevel">1</div>
-          <div class="sum-lbl">ERREICHTES LEVEL</div>
-        </div>
-        <div class="sum-box">
-          <div class="sum-val credits-tag" id="goCredits">+0</div>
-          <div class="sum-lbl">CREDITS VERDIENT</div>
-        </div>
+      <div class="hud-center">
+        <div id="timerText" class="timer">00:00</div>
+        <div id="killsText" class="sub-stat">KILLS: 0</div>
       </div>
+      <div class="hud-right">
+        <div class="stat-pill gold">CR: <span id="runCredits">0</span></div>
+        <button id="pauseBtn" class="icon-btn" aria-label="Pause">❚❚</button>
+      </div>
+    </div>
 
-      <button id="toHangarBtn" class="play-btn">ZUM HANGAR & UPGRADES</button>
+    <div id="weaponBar" class="weapon-bar"></div>
+
+    <!-- Touch / Action Controls -->
+    <div class="touch-controls">
+      <button id="overdriveBtn" class="action-btn overdrive-btn" disabled>
+        <div id="overdriveFill" class="od-fill"></div>
+        <span>OVERDRIVE<br><small id="odPercent">0%</small></span>
+      </button>
+      <button id="dashBtn" class="action-btn dash-btn">
+        <span>DASH<br><small id="dashStatus">BEREIT</small></span>
+      </button>
     </div>
   </div>
 
-  <!-- Modulare Skripte in fester Ladereihenfolge -->
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Main Menu / Hangar Overlay -->
+  <div id="menuOverlay" class="overlay">
+    <div class="panel main-panel">
+      <header class="menu-header">
+        <div>
+          <h1 class="game-title">CORE SURVIVOR <span>OVERDRIVE</span></h1>
+          <div class="pilot-bar">
+            <span id="pilotRankLabel" class="rank-badge">KADETT LV.1</span>
+            <div class="pilot-xp-track"><div id="pilotXpFill" class="pilot-xp-fill"></div></div>
+            <span id="pilotXpText" class="pilot-xp-num">0 / 500 XP</span>
+          </div>
+        </div>
+        <div class="header-right">
+          <div class="currency-box">CR: <strong id="totalCredits">0</strong></div>
+          <button id="dailyBonusBtn" class="btn btn-accent">TAGES-BONUS</button>
+        </div>
+      </header>
+
+      <nav class="tab-nav">
+        <button class="tab-btn active" data-tab="tabDeploy">EINSATZ &amp; MODI</button>
+        <button class="tab-btn" data-tab="tabHangar">HANGAR</button>
+        <button class="tab-btn" data-tab="tabMissions">MISSIONEN</button>
+      </nav>
+
+      <!-- TAB 1: EINSATZ & MODI -->
+      <section id="tabDeploy" class="tab-content active">
+        <h3>SPIELMODUS WÄHLEN</h3>
+        <div id="modeGrid" class="card-grid mode-grid"></div>
+        <div class="deploy-footer">
+          <div id="selectedSummary" class="selected-summary">Schiff: VANGUARD | Modus: STANDARD</div>
+          <button id="startBtn" class="btn btn-primary btn-lg">EINSATZ STARTEN</button>
+        </div>
+      </section>
+
+      <!-- TAB 2: HANGAR -->
+      <section id="tabHangar" class="tab-content">
+        <h3>RAUMSCHIFFE</h3>
+        <div id="shipGrid" class="card-grid ship-grid"></div>
+        <h3>PERMANENTE UPGRADES</h3>
+        <div id="upgradeGrid" class="card-grid upgrade-grid"></div>
+      </section>
+
+      <!-- TAB 3: MISSIONEN -->
+      <section id="tabMissions" class="tab-content">
+        <div class="section-row">
+          <h3>TÄGLICHE KOPFGELDER</h3>
+          <span id="bountyResetTimer" class="muted">Reset: 24h</span>
+        </div>
+        <div id="bountyList" class="list-stack"></div>
+        <h3>MEILENSTEIN-ERFOLGE</h3>
+        <div id="achievementList" class="list-stack"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Level Up Modal -->
+  <div id="levelUpOverlay" class="overlay hidden">
+    <div class="panel modal-panel">
+      <div class="modal-top">
+        <h2>SYSTEM-UPGRADE</h2>
+        <button id="rerollBtn" class="btn btn-secondary">REROLL (<span id="rerollCount">2</span>)</button>
+      </div>
+      <div id="upgradeChoices" class="choice-grid"></div>
+    </div>
+  </div>
+
+  <!-- Pause Modal -->
+  <div id="pauseOverlay" class="overlay hidden">
+    <div class="panel modal-panel small-modal">
+      <h2>PAUSE</h2>
+      <p id="pauseStats" class="muted"></p>
+      <div class="btn-row">
+        <button id="resumeBtn" class="btn btn-primary">WEITER</button>
+        <button id="quitBtn" class="btn btn-danger">ABBRECHEN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="gameOverOverlay" class="overlay hidden">
+    <div class="panel modal-panel small-modal">
+      <h2 id="gameOverTitle">EINSATZ BEENDET</h2>
+      <div id="summaryStats" class="summary-box"></div>
+      <button id="backToMenuBtn" class="btn btn-primary btn-lg">ZURÜCK ZUM HANGAR</button>
+    </div>
+  </div>
+
   <script src="js/config.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/storage.js"></script>
