@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CORE SURVIVOR: OVERDRIVE</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <canvas id="game"></canvas>
+
+  <!-- HUD oben rechts -->
+  <div id="hudControls">
+    <button id="muteBtn" class="hud-btn">TON: AN</button>
+    <button id="pauseBtn" class="hud-btn hidden">PAUSE</button>
+  </div>
+
+  <!-- Multi-Touch Dash unten rechts -->
+  <button id="dashBtn">
+    <span>DASH</span>
+    <span id="dashSub" class="dash-sub">BEREIT</span>
+  </button>
+
+  <!-- Hauptmenü & Hangar -->
+  <div id="menuOverlay" class="overlay active">
+    <div class="panel">
+      <div class="title">CORE SURVIVOR</div>
+      <div class="subtitle">OVERDRIVE EDITION • ÜBERLEBE DIE SCHWARM-WELLEN</div>
+
+      <div class="stats-bar">
+        <span class="credits-tag">CREDITS: <span id="menuCredits">0</span></span>
+        <span>REKORD: <span id="menuBest">0s</span></span>
+      </div>
+
+      <div class="section-label">1. Schiff wählen</div>
+      <div class="ship-grid" id="shipGrid"></div>
+
+      <div class="section-label">2. Permanente Hangar-Upgrades</div>
+      <div class="upgrade-list" id="hangarList"></div>
+
+      <button id="startBtn" class="play-btn">MISSION STARTEN</button>
+    </div>
+  </div>
+
+  <!-- Level-Up Auswahl -->
+  <div id="levelupOverlay" class="overlay">
+    <div class="panel">
+      <div class="title title-sm">SYSTEM UPGRADE</div>
+      <div class="subtitle">Wähle eine Verstärkung für diesen Run</div>
+      <div class="levelup-grid" id="levelupGrid"></div>
+    </div>
+  </div>
+
+  <!-- Pause-Menü -->
+  <div id="pauseOverlay" class="overlay">
+    <div class="panel panel-sm text-center">
+      <div class="title title-md">PAUSE</div>
+      <div class="subtitle">Mission unterbrochen</div>
+      <button id="resumeBtn" class="play-btn mb-10">WEITERSPIELEN</button>
+      <button id="abortBtn" class="hud-btn btn-full">RUN BEENDEN & ZUM HANGAR</button>
+    </div>
+  </div>
+
+  <!-- Game Over Auswertung -->
+  <div id="gameoverOverlay" class="overlay">
+    <div class="panel panel-md">
+      <div class="title">MISSION BEENDET</div>
+      <div class="subtitle" id="goReason">Hülle zerstört</div>
+
+      <div class="summary-grid">
+        <div class="sum-box">
+          <div class="sum-val" id="goTime">0s</div>
+          <div class="sum-lbl">ÜBERLEBT</div>
+        </div>
+        <div class="sum-box">
+          <div class="sum-val" id="goKills">0</div>
+          <div class="sum-lbl">GEGNER BESIEGT</div>
+        </div>
+        <div class="sum-box">
+          <div class="sum-val" id="goLevel">1</div>
+          <div class="sum-lbl">ERREICHTES LEVEL</div>
+        </div>
+        <div class="sum-box">
+          <div class="sum-val credits-tag" id="goCredits">+0</div>
+          <div class="sum-lbl">CREDITS VERDIENT</div>
+        </div>
+      </div>
+
+      <button id="toHangarBtn" class="play-btn">ZUM HANGAR & UPGRADES</button>
+    </div>
+  </div>
+
+  <!-- Modulare Skripte in fester Ladereihenfolge -->
+  <script src="js/config.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
