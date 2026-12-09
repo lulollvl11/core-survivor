@@ -1,83 +1,79 @@
-window.CS = window.CS || {};
+const StorageManager = (() => {
+  const KEY = 'core_survivor_overdrive_v2';
 
-window.CS.Storage = (() => {
-  const { SAVE_KEY, DEFAULT_SAVE, SHIPS, HANGAR_UPGRADES } = window.CS.Config;
-
-  function load() {
-    try {
-      const raw = localStorage.getItem(SAVE_KEY);
-      if (!raw) return JSON.parse(JSON.stringify(DEFAULT_SAVE));
-      const parsed = JSON.parse(raw);
-      return {
-        ...JSON.parse(JSON.stringify(DEFAULT_SAVE)),
-        ...parsed,
-        upgrades: { ...DEFAULT_SAVE.upgrades, ...(parsed.upgrades || {}) }
-      };
-    } catch (e) {
-      return JSON.parse(JSON.stringify(DEFAULT_SAVE));
-    }
+  function todayStr() {
+    return new Date().toISOString().slice(0, 10);
   }
 
-  const data = load();
+  function defaultState() {
+    return {
+      credits: 150,
+      pilotXp: 0,
+      selectedMode: 'standard',
+      selectedShip: 'vanguard',
+      unlockedShips: ['vanguard'],
+      upgrades: { might: 0, armor: 0, thruster: 0, magnet: 0, greed: 0 },
+      records: { standard: 0, overdrive: 0, bossrush: 0, glasscannon: 0 },
+      stats: { totalKills: 0, bossKills: 0, odUses: 0 },
+      claimedAchievements: [],
+      daily: {
+        lastClaimDate: '',
+        streak: 0,
+        bountyDate: '',
+        bounties: []
+      }
+    };
+  }
 
-  function persist() {
+  function generateDailyBounties() {
+    return [
+      { id: 'b_kills', title: 'Eliminiere 120 Gegner', type: 'kills', target: 120, progress: 0, reward: 180, claimed: false },
+      { id: 'b_od', title: 'Nutze 3x OVERDRIVE', type: 'od', target: 3, progress: 0, reward: 220, claimed: false },
+      { id: 'b_survive', title: 'Überlebe 90s in einem Einsatz', type: 'survive', target: 90, progress: 0, reward: 250, claimed: false }
+    ];
+  }
+
+  function load() {
+    let data = defaultState();
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+      const raw = localStorage.getItem(KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        data = {
+          ...data,
+          ...parsed,
+          upgrades: { ...data.upgrades, ...(parsed.upgrades || {}) },
+          records: { ...data.records, ...(parsed.records || {}) },
+          stats: { ...data.stats, ...(parsed.stats || {}) },
+          daily: { ...data.daily, ...(parsed.daily || {}) }
+        };
+      }
+    } catch (e) {}
+
+    const today = todayStr();
+    if (data.daily.bountyDate !== today || !Array.isArray(data.daily.bounties) || data.daily.bounties.length === 0) {
+      data.daily.bountyDate = today;
+      data.daily.bounties = generateDailyBounties();
+      save(data);
+    }
+    return data;
+  }
+
+  function save(data) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(data));
     } catch (e) {}
   }
 
-  function getHangarCost(item) {
-    const lvl = data.upgrades[item.key] || 0;
-    return item.baseCost + lvl * item.stepCost;
-  }
-
-  function selectOrBuyShip(shipId) {
-    const ship = SHIPS.find(s => s.id === shipId);
-    if (!ship) return { ok: false };
-
-    if (data.unlockedShips.includes(shipId)) {
-      data.selectedShip = shipId;
-      persist();
-      return { ok: true, unlockedNow: false };
+  function getPilotLevelInfo(xp) {
+    const lv = Math.floor(xp / 500) + 1;
+    const currentXp = xp % 500;
+    let title = 'Kadett';
+    for (const r of GAME_CONFIG.PILOT_RANKS) {
+      if (lv >= r.lv) title = r.title;
     }
-    if (data.credits >= ship.price) {
-      data.credits -= ship.price;
-      data.unlockedShips.push(shipId);
-      data.selectedShip = shipId;
-      persist();
-      return { ok: true, unlockedNow: true };
-    }
-    return { ok: false };
+    return { lv, title, currentXp, nextXp: 500 };
   }
 
-  function buyHangarUpgrade(key) {
-    const item = HANGAR_UPGRADES.find(u => u.key === key);
-    if (!item) return false;
-
-    const lvl = data.upgrades[key] || 0;
-    const cost = getHangarCost(item);
-    if (lvl >= item.max || data.credits < cost) return false;
-
-    data.credits -= cost;
-    data.upgrades[key] = lvl + 1;
-    persist();
-    return true;
-  }
-
-  function recordRunResult(survivalTime, earnedCredits) {
-    data.credits += earnedCredits;
-    if (survivalTime > data.bestTime) {
-      data.bestTime = survivalTime;
-    }
-    persist();
-  }
-
-  return {
-    data,
-    persist,
-    getHangarCost,
-    selectOrBuyShip,
-    buyHangarUpgrade,
-    recordRunResult
-  };
+  return { load, save, todayStr, getPilotLevelInfo };
 })();

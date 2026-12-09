@@ -1,163 +1,192 @@
-window.CS = window.CS || {};
-
-window.CS.Effects = (() => {
-  const particles = [];
-  const floatTexts = [];
-  const lightnings = [];
-  const rings = [];
-  const stars = [];
-
-  for (let i = 0; i < 75; i++) {
-    stars.push({
-      x: Math.random() * 2000,
-      y: Math.random() * 2000,
-      size: Math.random() * 2 + 0.6,
-      alpha: Math.random() * 0.5 + 0.15,
-      layer: Math.random() > 0.5 ? 1 : 0.4
-    });
+class Particle {
+  constructor(x, y, vx, vy, color, life, size = 3) {
+    this.x = x; this.y = y; this.vx = vx; this.vy = vy;
+    this.color = color; this.life = life; this.maxLife = life; this.size = size;
   }
-
-  function clear() {
-    particles.length = 0;
-    floatTexts.length = 0;
-    lightnings.length = 0;
-    rings.length = 0;
+  update(dt) {
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+    this.life -= dt;
   }
+  draw(ctx) {
+    ctx.globalAlpha = Math.max(0, this.life / this.maxLife);
+    ctx.fillStyle = this.color;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+}
 
-  function spawnParticles(x, y, color, count = 10, speed = 180) {
-    for (let i = 0; i < count; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const sp = (0.3 + Math.random() * 0.7) * speed;
-      particles.push({
-        x, y,
-        vx: Math.cos(a) * sp,
-        vy: Math.sin(a) * sp,
-        life: 0.28 + Math.random() * 0.25,
-        maxLife: 0.53,
-        color,
-        size: 2 + Math.random() * 3
-      });
+class Projectile {
+  constructor(opts) {
+    this.x = opts.x;
+    this.y = opts.y;
+    this.vx = opts.vx;
+    this.vy = opts.vy;
+    this.dmg = opts.dmg;
+    this.radius = opts.radius || 5;
+    this.color = opts.color || '#00e5ff';
+    this.pierce = opts.pierce || 1;
+    this.life = opts.life || 1.8;
+    this.fromEnemy = !!opts.fromEnemy;
+    this.homing = !!opts.homing;
+    this.hitSet = new Set();
+  }
+  update(dt, enemies) {
+    if (this.homing && !this.fromEnemy && enemies && enemies.length > 0) {
+      let nearest = null, bestD = 320;
+      for (const e of enemies) {
+        const d = Math.hypot(e.x - this.x, e.y - this.y);
+        if (d < bestD) { bestD = d; nearest = e; }
+      }
+      if (nearest) {
+        const ang = Math.atan2(nearest.y - this.y, nearest.x - this.x);
+        const spd = Math.hypot(this.vx, this.vy);
+        this.vx += (Math.cos(ang) * spd - this.vx) * 6 * dt;
+        this.vy += (Math.sin(ang) * spd - this.vy) * 6 * dt;
+      }
     }
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+    this.life -= dt;
+  }
+  draw(ctx) {
+    ctx.fillStyle = this.color;
+    ctx.shadowColor = this.color;
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+}
+
+class Enemy {
+  constructor(x, y, type, scale = 1) {
+    this.id = Math.random();
+    this.x = x;
+    this.y = y;
+    this.type = type; // 'chaser' | 'splitter' | 'mini' | 'shooter' | 'boss'
+    this.shootTimer = 1.8;
+
+    if (type === 'boss') {
+      this.radius = 34;
+      this.hp = Math.round(520 * scale);
+      this.speed = 62;
+      this.color = '#ff3b5c';
+      this.xp = 45;
+      this.credits = 35;
+    } else if (type === 'splitter') {
+      this.radius = 20;
+      this.hp = Math.round(55 * scale);
+      this.speed = 95;
+      this.color = '#b5179e';
+      this.xp = 8;
+      this.credits = 6;
+    } else if (type === 'mini') {
+      this.radius = 11;
+      this.hp = Math.round(20 * scale);
+      this.speed = 148;
+      this.color = '#f72585';
+      this.xp = 3;
+      this.credits = 2;
+    } else if (type === 'shooter') {
+      this.radius = 16;
+      this.hp = Math.round(42 * scale);
+      this.speed = 82;
+      this.color = '#ff9f1c';
+      this.xp = 7;
+      this.credits = 5;
+    } else {
+      this.radius = 14;
+      this.hp = Math.round(28 * scale);
+      this.speed = 118;
+      this.color = '#ff5964';
+      this.xp = 4;
+      this.credits = 3;
+    }
+    this.maxHp = this.hp;
   }
 
-  function addFloatText(x, y, text, color = "#f8fafc", size = 14) {
-    floatTexts.push({ x, y, text, color, size, life: 0.75 });
-  }
+  update(dt, player, enemyBullets) {
+    const dx = player.x - this.x;
+    const dy = player.y - this.y;
+    const dist = Math.max(1, Math.hypot(dx, dy));
+    this.x += (dx / dist) * this.speed * dt;
+    this.y += (dy / dist) * this.speed * dt;
 
-  function addRing(x, y, r, maxR, color, alpha = 0.9) {
-    rings.push({ x, y, r, maxR, color, alpha });
-  }
-
-  function addLightning(pts, life = 0.16) {
-    lightnings.push({ pts, life });
-  }
-
-  function updateStars(dt, w, h, driftSpeed) {
-    for (const s of stars) {
-      s.y += driftSpeed * s.layer * dt;
-      if (s.y > h + 10) {
-        s.y = -10;
-        s.x = Math.random() * w;
+    if (this.type === 'shooter' || this.type === 'boss') {
+      this.shootTimer -= dt;
+      if (this.shootTimer <= 0) {
+        this.shootTimer = this.type === 'boss' ? 1.5 : 2.6;
+        const count = this.type === 'boss' ? 5 : 1;
+        const baseAng = Math.atan2(dy, dx);
+        for (let i = 0; i < count; i++) {
+          const offset = (i - (count - 1) / 2) * 0.22;
+          const a = baseAng + offset;
+          enemyBullets.push(new Projectile({
+            x: this.x, y: this.y,
+            vx: Math.cos(a) * 210, vy: Math.sin(a) * 210,
+            dmg: 14, radius: 5, color: '#ff3b5c', life: 3.2, fromEnemy: true
+          }));
+        }
       }
     }
   }
 
-  function updateAll(dt) {
-    for (let i = particles.length - 1; i >= 0; i--) {
-      const p = particles[i];
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.life -= dt;
-      if (p.life <= 0) particles.splice(i, 1);
+  draw(ctx) {
+    ctx.fillStyle = this.color;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = this.type === 'boss' ? 3 : 1.5;
+    ctx.beginPath();
+    if (this.type === 'splitter' || this.type === 'boss') {
+      const sides = this.type === 'boss' ? 6 : 4;
+      for (let i = 0; i < sides; i++) {
+        const a = (i / sides) * Math.PI * 2;
+        const px = this.x + Math.cos(a) * this.radius;
+        const py = this.y + Math.sin(a) * this.radius;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    } else {
+      ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
     }
-    for (let i = rings.length - 1; i >= 0; i--) {
-      const rg = rings[i];
-      rg.r += (rg.maxR - rg.r) * 9 * dt;
-      rg.alpha -= 2.4 * dt;
-      if (rg.alpha <= 0) rings.splice(i, 1);
-    }
-    for (let i = lightnings.length - 1; i >= 0; i--) {
-      lightnings[i].life -= dt;
-      if (lightnings[i].life <= 0) lightnings.splice(i, 1);
-    }
-    for (let i = floatTexts.length - 1; i >= 0; i--) {
-      floatTexts[i].y -= 34 * dt;
-      floatTexts[i].life -= dt;
-      if (floatTexts[i].life <= 0) floatTexts.splice(i, 1);
+    ctx.fill();
+    ctx.stroke();
+
+    if (this.type === 'boss') {
+      const w = 56;
+      ctx.fillStyle = '#111';
+      ctx.fillRect(this.x - w / 2, this.y - this.radius - 12, w, 5);
+      ctx.fillStyle = '#ff3b5c';
+      ctx.fillRect(this.x - w / 2, this.y - this.radius - 12, w * Math.max(0, this.hp / this.maxHp), 5);
     }
   }
+}
 
-  function drawBackground(ctx, w, h) {
-    for (const s of stars) {
-      ctx.fillStyle = `rgba(148, 163, 184, ${s.alpha})`;
-      ctx.fillRect(s.x % w, s.y % h, s.size, s.size);
-    }
-    ctx.strokeStyle = "rgba(30, 41, 59, 0.35)";
-    ctx.lineWidth = 1;
-    for (let x = 0; x < w; x += 56) {
+class Pickup {
+  constructor(x, y, kind, value = 1) {
+    this.x = x; this.y = y;
+    this.kind = kind; // 'xp' | 'credit' | 'supply'
+    this.value = value;
+    this.radius = kind === 'supply' ? 14 : 6;
+  }
+  draw(ctx) {
+    if (this.kind === 'supply') {
+      ctx.fillStyle = '#2ec4b6';
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.fillRect(this.x - 10, this.y - 10, 20, 20);
+      ctx.strokeRect(this.x - 10, this.y - 10, 20, 20);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(this.x - 2, this.y - 6, 4, 12);
+      ctx.fillRect(this.x - 6, this.y - 2, 12, 4);
+    } else {
+      ctx.fillStyle = this.kind === 'credit' ? '#ff9f1c' : '#00e5ff';
       ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, h);
-      ctx.stroke();
-    }
-    for (let y = 0; y < h; y += 56) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(w, y);
-      ctx.stroke();
+      ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
-
-  function drawForeground(ctx) {
-    for (const rg of rings) {
-      ctx.strokeStyle = rg.color;
-      ctx.globalAlpha = Math.max(0, rg.alpha);
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-
-    for (const l of lightnings) {
-      ctx.strokeStyle = "#38bdf8";
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      l.pts.forEach((pt, idx) => {
-        const jx = idx === 0 ? pt.x : pt.x + (Math.random() - 0.5) * 14;
-        const jy = idx === 0 ? pt.y : pt.y + (Math.random() - 0.5) * 14;
-        if (idx === 0) ctx.moveTo(jx, jy);
-        else ctx.lineTo(jx, jy);
-      });
-      ctx.stroke();
-    }
-
-    for (const p of particles) {
-      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
-      ctx.fillStyle = p.color;
-      ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
-    }
-    ctx.globalAlpha = 1;
-
-    ctx.textAlign = "center";
-    for (const ft of floatTexts) {
-      ctx.globalAlpha = Math.min(1, ft.life * 1.6);
-      ctx.fillStyle = ft.color;
-      ctx.font = `800 ${ft.size}px system-ui`;
-      ctx.fillText(ft.text, ft.x, ft.y);
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  return {
-    clear,
-    spawnParticles,
-    addFloatText,
-    addRing,
-    addLightning,
-    updateStars,
-    updateAll,
-    drawBackground,
-    drawForeground
-  };
-})();
+}
